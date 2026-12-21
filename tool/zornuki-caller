@@ -1,0 +1,71 @@
+#!/bin/bash
+
+usage() {
+    cat <<EOF
+Usage: $(basename "$0") <OPTION>
+
+Options:
+  --rofi       Use Rofi
+  --dmenu      Use dmenu
+  --wofi       Use Wofi
+  --fuzzel     Use Fuzzel
+  --bemenu     Use bemenu
+  --fzf        Use fzf
+  --help       Show this help message
+EOF
+}
+
+case "$1" in
+    --rofi)
+        CMD=(rofi -dmenu -i -p "Zornuki")
+        ;;
+    --dmenu)
+        CMD=(dmenu -i -p "Zornuki:")
+        ;;
+    --wofi)
+        CMD=(wofi --dmenu -i -p "Zornuki")
+        ;;
+    --fuzzel)
+        CMD=(fuzzel --dmenu -p "Zornuki: ")
+        ;;
+    --bemenu)
+        CMD=(bemenu -i -p "Zornuki:")
+        ;;
+    --fzf)
+        CMD=(fzf --prompt="Zornuki > " --reverse)
+        ;;
+    --help)
+        usage
+        exit 0
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
+
+choice=$( {
+    printf "%s\n" "🪟" "🎲" "⏹️" "❌"
+    zornuki --list-conjurations
+} | "${CMD[@]}" )
+
+case "$choice" in
+    "")
+        exit 0
+        ;;
+    "🪟")
+        zornuki --toggle-window
+        ;;
+    "🎲")
+        zornuki --stop-and-start-random-conjuration
+        ;;
+    "⏹️")
+        zornuki --stop-conjuration
+        ;;
+    "❌")
+        zornuki --close-zornuki
+        ;;
+    *)
+        zornuki --stop-and-start-conjuration "$choice"
+        ;;
+esac

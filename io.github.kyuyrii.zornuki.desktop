@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Zornuki
+Exec=zornuki
+Icon=io.github.kyuyrii.zornuki
+StartupWMClass=io.github.kyuyrii.zornuki
+Categories=Game;PackageManager;Qt;
+Type=Application
+StartupNotify=false
+Terminal=false
+Keywords=gaming;starter;
+Keywords[es_ES]=juegos;iniciador;
+Keywords[pt_BR]=jogos;iniciador;
+Comment=Frontend for Legendary
+Comment[es_ES]=Interfaz para Legendary
+Comment[pt_BR]=Interface para Legendary
+GenericName=Game starter
+GenericName[es_ES]=Iniciador de juegos
+GenericName[pt_BR]=Iniciador de jogos

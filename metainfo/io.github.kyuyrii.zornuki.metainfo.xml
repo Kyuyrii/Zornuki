@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kyuyrii.zornuki</id>
+  <url type="homepage">https://github.com/Kyuyrii/Zornuki</url>
+  <url type="bugtracker">https://github.com/Kyuyrii/Zornuki/issues</url>
+  <url type="vcs-browser">https://github.com/Kyuyrii/Zornuki</url>
+  <url type="contact">https://github.com/Kyuyrii/Zornuki/issues</url>
+  <developer id="io.github.kyuyrii">
+    <name>Kyuyrii</name>
+  </developer>
+  <name>Zornuki</name>
+  <summary>Frontend for Legendary</summary>
+
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <display_length compare="ge">768</display_length>
+  </recommends>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Game</category>
+    <category>PackageManager</category>
+  </categories>
+  <description>
+    <p>
+      An app that uses Legendary to download and run Epic Games titles. Made with PySide6 and QtWidgets.
+    </p>
+  </description>
+  <releases>
+    <release version="0.1" date="2026-12-21">
+      <description>
+        <ul>
+          <li>Initial version.</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+  <launchable type="desktop-id">io.github.kyuyrii.zornuki.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#232634</color>
+    <color type="primary" scheme_preference="dark">#232634</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <image width="1568" height="900">https://raw.githubusercontent.com/Kyuyrii/Zornuki/48f69ee9e10811819938cadefc82a08e1a9645a9/metainfo/zornuki_lubuntu.png</image>
+      <caption>Zornuki on Lubuntu</caption>
+    </screenshot>
+  </screenshots>
+
+</component>
