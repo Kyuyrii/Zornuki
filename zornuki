@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "0.1" + __package_type__
+__version__ = "0.2" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -5803,9 +5803,18 @@ class Zornuki(QMainWindow):
                     if use_offline:
                         info_cmd.append("--offline")
 
+                    launch_env = os.environ.copy()
+                    language = conjuration_data.get("language", "").strip()
+                    if language:
+                        locale_code = language.split("(")[1].replace(")", "").strip() if ("(" in language and ")" in language) else language
+                        launch_env["LC_ALL"] = locale_code
+                        launch_env["LANG"] = locale_code
+                        launch_env["LANGUAGE"] = locale_code
+
                     global _active_import_proc
                     proc = subprocess.Popen(
                         info_cmd,
+                        env=launch_env,
                         stdin=subprocess.DEVNULL,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
