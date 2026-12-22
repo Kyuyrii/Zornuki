@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "0.3" + __package_type__
+__version__ = "0.4" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -5957,6 +5957,7 @@ class Zornuki(QMainWindow):
                 # Changes the folder used by UMU
                 env['UMU_FOLDERS_PATH'] = env.get('UMU_FOLDERS_PATH') or str(zornuki_umu_folders_path)
                 env['PROTONPATH'] = str(zornuki_runner_dir / runner_name)
+                env['PROTON_USE_XALIA'] = "0"
                 if legendary_app:
                     env['STORE'] = 'egs'
                     env['GAMEID'] = env.get('GAMEID') or 'umu-0'
@@ -5968,6 +5969,7 @@ class Zornuki(QMainWindow):
                 if runner_type == "proton":
                     env['STEAM_COMPAT_DATA_PATH'] = str(prefix_path)
                     env['STEAM_COMPAT_CLIENT_INSTALL_PATH'] = ""
+                    env['PROTON_USE_XALIA'] = "0"
 
             # Symlink "pfx" > prefix_path (only for non-UMU Proton)
             if not use_umu and runner_type == "proton":
