@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "0.2" + __package_type__
+__version__ = "0.3" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -475,7 +475,7 @@ def run_in_background(owner: QWidget, func, *args, callback=None, show_wait_curs
                 owner._bg_workers.remove(worker)
                 if show_wait_cursor and not owner._bg_workers:
                     owner.unsetCursor()
-                if callback is not None and owner.isVisible():
+                if callback is not None:
                     callback(result, error)
         except RuntimeError:
             pass

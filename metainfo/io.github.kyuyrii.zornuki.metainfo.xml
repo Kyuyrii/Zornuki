@@ -30,6 +30,13 @@
     </p>
   </description>
   <releases>
+    <release version="0.3" date="2026-12-21">
+      <description>
+        <ul>
+          <li>Fixed the execution of conjurations via .desktop files when Zornuki is minimized.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2" date="2026-12-21">
       <description>
         <ul>
