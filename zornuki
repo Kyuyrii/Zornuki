@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "0.4" + __package_type__
+__version__ = "0.5" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -4503,7 +4503,12 @@ class ShortcutManager(IgnoreEnterDialog):
         # Store scroll layout for later filtering
         self.scroll_layouts[view_name] = scroll_layout
 
-    def build_tab_checkboxes(self, view_name: str):
+    def build_tab_checkboxes(self, view_name: str, preserve_checked: bool = False):
+        previously_checked = (
+            {name for name, cb in self.checkbox_widgets[view_name].items() if cb.isChecked()}
+            if preserve_checked else set()
+        )
+
         # Clear existing widgets
         layout = self.scroll_layouts[view_name]
         while layout.count():
@@ -4547,7 +4552,7 @@ class ShortcutManager(IgnoreEnterDialog):
         # Create checkboxes
         for conjuration in sorted(self.conjurations.keys()):
             cb = QCheckBox(conjuration)
-            cb.setChecked(conjuration in existing_desktops)
+            cb.setChecked(conjuration in previously_checked or conjuration in existing_desktops)
             layout.addWidget(cb)
             self.checkbox_widgets[view_name][conjuration] = cb
 
@@ -4683,9 +4688,9 @@ class ShortcutManager(IgnoreEnterDialog):
 
         # Rebuild only the corresponding tab
         if line_edit == self.desktop_dir_input:
-            self.build_tab_checkboxes("desktop")
+            self.build_tab_checkboxes("desktop", preserve_checked=True)
         elif line_edit == self.applications_dir_input:
-            self.build_tab_checkboxes("menu")
+            self.build_tab_checkboxes("menu", preserve_checked=True)
 
         self.on_search_changed(self.search_bar.text())
 
