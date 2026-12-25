@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "0.5" + __package_type__
+__version__ = "1.0" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -662,8 +662,9 @@ def uninstall_legendary_conjurations(parent_widget: QWidget, items: list[dict], 
 
                 if install_dir and install_dir.exists() and install_dir.is_dir():
                     try:
-                        if zornuki_game_dir.resolve() in install_dir.resolve().parents:
-                            shutil.rmtree(install_dir, ignore_errors=True)
+                        resolved_inst = install_dir.resolve()
+                        if len(resolved_inst.parts) > 2 and resolved_inst != zornuki_home_dir.resolve():
+                            shutil.rmtree(resolved_inst, ignore_errors=True)
                     except Exception:
                         pass
             if toml_file and Path(toml_file).exists():
@@ -791,7 +792,7 @@ def _upsert_conjuration_from_installed(app_name: str, game: dict) -> bool:
         print(f"[Zornuki]: Failed to create conjuration for {app_name}: {e}")
         return False
 
-def sync_legendary_conjurations(on_import_start=None, on_game_imported=None, target_app: str | None = None) -> tuple[bool, bool]:
+def sync_legendary_conjurations(on_import_start=None, on_game_imported=None, target_app: str | None = None, extra_scan_dir: Path | None = None) -> tuple[bool, bool]:
     global _priority_import_app
     if target_app:
         _priority_import_app = target_app
@@ -839,9 +840,10 @@ def sync_legendary_conjurations(on_import_start=None, on_game_imported=None, tar
             on_import_start=on_import_start,
             on_game_imported=on_game_imported,
             target_app=None,
+            extra_scan_dir=extra_scan_dir,
         )
 
-def _sync_legendary_conjurations_locked(on_import_start=None, on_game_imported=None, target_app: str | None = None) -> tuple[bool, bool]:
+def _sync_legendary_conjurations_locked(on_import_start=None, on_game_imported=None, target_app: str | None = None, extra_scan_dir: Path | None = None) -> tuple[bool, bool]:
     global _sync_cancel_requested
     _sync_cancel_requested = False
     zornuki_config_dir.mkdir(parents=True, exist_ok=True)
@@ -954,12 +956,18 @@ def _sync_legendary_conjurations_locked(on_import_start=None, on_game_imported=N
         else:
             use_offline = True
 
-        # Only query Legendary cloud list if there are folders in zornuki_game_dir not covered by any .toml or installed.json
+        # Only query Legendary cloud list if there are folders in zornuki_game_dir (or extra_scan_dir) not covered by any .toml or installed.json
         untracked_dirs = {
             d.name.lower(): d
             for d in (zornuki_game_dir.iterdir() if zornuki_game_dir.exists() else [])
             if d.is_dir() and d.name.lower() not in known_folders and any(d.iterdir())
         }
+        if extra_scan_dir and extra_scan_dir.exists() and extra_scan_dir.is_dir():
+            if extra_scan_dir.name.lower() not in known_folders and any(extra_scan_dir.iterdir()):
+                untracked_dirs[extra_scan_dir.name.lower()] = extra_scan_dir
+            for d in extra_scan_dir.iterdir():
+                if d.is_dir() and d.name.lower() not in known_folders and any(d.iterdir()):
+                    untracked_dirs[d.name.lower()] = d
         candidate_ids = {app_name for app_name, _ in candidates}
         def _run_cancelable(cmd: list[str], timeout: int) -> tuple[int, str, str]:
             global _active_import_proc
@@ -1848,11 +1856,12 @@ class GameTransferWorker(QThread):
     verify_needs_repair = Signal(list)  # list of (app_name, title, summary)
     error = Signal(str)
 
-    def __init__(self, legendary_bin: str, games: list[tuple[str, str]], mode: str = "install", parent=None):
+    def __init__(self, legendary_bin: str, games: list[tuple[str, str]], mode: str = "install", base_game_dir: Path | None = None, parent=None):
         super().__init__(parent)
         self.legendary_bin = legendary_bin
         self.games = games
         self.mode = mode  # "install", "update", "verify", or "repair"
+        self.base_game_dir = base_game_dir or zornuki_game_dir
         self.cancelled = False
         self.delete_partial = False
         self.finished_transfer = False
@@ -1880,8 +1889,8 @@ class GameTransferWorker(QThread):
                     return
 
                 self.message.emit(f"Processing ({idx + 1}/{total_games}): {title}")
-                zornuki_game_dir.mkdir(parents=True, exist_ok=True)
-                before_dirs = set(zornuki_game_dir.iterdir())
+                self.base_game_dir.mkdir(parents=True, exist_ok=True)
+                before_dirs = set(self.base_game_dir.iterdir())
 
                 if self.mode == "verify":
                     cmd = [self.legendary_bin, "-y", "verify", app_name]
@@ -1890,7 +1899,7 @@ class GameTransferWorker(QThread):
                 elif self.mode == "update":
                     cmd = [self.legendary_bin, "-y", "install", app_name]
                 else:
-                    cmd = [self.legendary_bin, "-y", "install", "--base-path", str(zornuki_game_dir), app_name]
+                    cmd = [self.legendary_bin, "-y", "install", "--base-path", str(self.base_game_dir), app_name]
 
                 self._process = subprocess.Popen(
                     cmd,
@@ -1951,7 +1960,7 @@ class GameTransferWorker(QThread):
                 self._process = None
                 if self.cancelled:
                     if self.delete_partial and self.mode == "install":
-                        after_dirs = set(zornuki_game_dir.iterdir()) if zornuki_game_dir.exists() else set()
+                        after_dirs = set(self.base_game_dir.iterdir()) if self.base_game_dir.exists() else set()
                         for new_dir in after_dirs - before_dirs:
                             if new_dir.is_dir():
                                 shutil.rmtree(new_dir, ignore_errors=True)
@@ -2477,6 +2486,26 @@ class GameTransferDialog(IgnoreEnterDialog):
         if not legendary_bin:
             return
 
+        target_game_dir = zornuki_game_dir
+        if mode == "install":
+            zornuki_game_dir.mkdir(parents=True, exist_ok=True)
+            chosen_folder = QFileDialog.getExistingDirectory(
+                self,
+                tr("SELECT_FOLDER"),
+                str(zornuki_game_dir),
+            )
+            if not chosen_folder:
+                return
+            target_game_dir = Path(chosen_folder).resolve()
+            try:
+                target_game_dir.mkdir(parents=True, exist_ok=True)
+                test_file = target_game_dir / ".zornuki_test"
+                test_file.touch()
+                test_file.unlink()
+            except Exception:
+                QMessageBox.warning(self, APP_NAME, tr("PERMISSION_DENIED_PATH", path=str(target_game_dir)))
+                return
+
         self._is_transferring = True
         self._current_mode = mode
         tree = self._tree_for_tab(tab_key)
@@ -2575,7 +2604,7 @@ class GameTransferDialog(IgnoreEnterDialog):
         def print_message(msg):
             print(f"[Zornuki]: {msg}")
 
-        self.worker = GameTransferWorker(legendary_bin, selected_games, mode=mode)
+        self.worker = GameTransferWorker(legendary_bin, selected_games, mode=mode, base_game_dir=target_game_dir)
         self.worker.progress.connect(self.progress_bar.setValue)
         self.worker.item_progress.connect(on_item_progress)
         self.worker.message.connect(print_message)
@@ -4961,6 +4990,10 @@ class Zornuki(QMainWindow):
         self.shortcut_manager_action.triggered.connect(self.open_shortcut_manager_dialog)
         self.manage_menu.addAction(self.shortcut_manager_action)
 
+        self.sync_saves_action = QAction(tr("SYNC_SAVES"), self)
+        self.sync_saves_action.triggered.connect(self.sync_epic_saves)
+        self.manage_menu.addAction(self.sync_saves_action)
+
         # Menu EXTRA
         self.extra_menu = self.menu_bar.addMenu(tr("EXTRA"))
 
@@ -4968,9 +5001,9 @@ class Zornuki(QMainWindow):
         self.open_zornuki_dir_action.triggered.connect(partial(self.open_path, "zornuki_dir"))
         self.extra_menu.addAction(self.open_zornuki_dir_action)
 
-        self.sync_saves_action = QAction(tr("SYNC_SAVES"), self)
-        self.sync_saves_action.triggered.connect(self.sync_epic_saves)
-        self.extra_menu.addAction(self.sync_saves_action)
+        self.import_games_action = QAction(tr("IMPORT_GAMES"), self)
+        self.import_games_action.triggered.connect(self.import_epic_games)
+        self.extra_menu.addAction(self.import_games_action)
 
         self.settings_action = QAction(tr("ZORNUKI_SETTINGS"), self)
         self.settings_action.triggered.connect(self.open_settings)
@@ -5411,7 +5444,7 @@ class Zornuki(QMainWindow):
             except RuntimeError:
                 pass
 
-    def sync_legendary_in_background(self, on_complete=None):
+    def sync_legendary_in_background(self, on_complete=None, extra_scan_dir: Path | None = None, manual_import: bool = False):
         if on_complete is not None:
             self._sync_callbacks.append(on_complete)
 
@@ -5419,6 +5452,7 @@ class Zornuki(QMainWindow):
             return
         self._is_syncing_legendary = True
         self._imported_in_current_sync = False
+        self.import_games_action.setEnabled(False)
 
         def _notify_import_started():
             self._imported_in_current_sync = True
@@ -5426,9 +5460,12 @@ class Zornuki(QMainWindow):
 
         def _on_sync_done(result, _error):
             self._is_syncing_legendary = False
+            self.import_games_action.setEnabled(True)
             changed, imported_any = result if isinstance(result, tuple) else (bool(result), False)
             if self._imported_in_current_sync and imported_any:
                 self._show_tray_notification(tr("GAMES_IMPORTED_NOTIFICATION"))
+            elif manual_import and not imported_any and not _sync_cancel_requested:
+                QMessageBox.information(self, APP_NAME, tr("NO_GAMES_IMPORTED"))
             if changed and self.isVisible():
                 self.load_conjurations()
             callbacks = list(self._sync_callbacks)
@@ -5445,6 +5482,7 @@ class Zornuki(QMainWindow):
                 sync_legendary_conjurations,
                 on_import_start=_notify_import_started,
                 on_game_imported=self.legendary_item_imported.emit,
+                extra_scan_dir=extra_scan_dir,
             ),
             callback=_on_sync_done,
             show_wait_cursor=False,
@@ -6286,6 +6324,27 @@ class Zornuki(QMainWindow):
         self.conjuration_list_widget.addItem(item)
         return item
 
+    def import_epic_games(self):
+        if getattr(self, "_is_syncing_legendary", False):
+            return
+        if not get_epic_logged_user():
+            QMessageBox.information(self, APP_NAME, tr("EPIC_LOGIN_REQUIRED"))
+            return
+
+        if not get_legendary_bin(self):
+            return
+
+        folder = QFileDialog.getExistingDirectory(self, tr("SELECT_FOLDER"), str(zornuki_home_dir))
+        if not folder:
+            return
+
+        selected_dir = Path(folder).resolve()
+        if not selected_dir.exists() or not selected_dir.is_dir():
+            return
+
+        _failed_import_apps.clear()
+        self.sync_legendary_in_background(extra_scan_dir=selected_dir, manual_import=True)
+
     def open_game_transfer_dialog(self):
         if not get_epic_logged_user():
             QMessageBox.information(self, APP_NAME, tr("EPIC_LOGIN_REQUIRED"))
@@ -6855,7 +6914,6 @@ class SgdbAutoTransferWorker(QThread):
             self.canceled.emit()
         else:
             self.finished_transfer.emit(downloads)
-
 
 if __name__ == "__main__":
     # Loads settings

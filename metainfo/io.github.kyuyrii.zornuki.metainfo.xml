@@ -30,6 +30,14 @@
     </p>
   </description>
   <releases>
+    <release version="1.0" date="2026-12-24">
+      <description>
+        <ul>
+          <li>Game Transferer now allows you to choose where selected games will be installed.</li>
+          <li>Added an option to import games.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5" date="2026-12-24">
       <description>
         <ul>
