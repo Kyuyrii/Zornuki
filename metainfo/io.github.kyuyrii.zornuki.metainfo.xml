@@ -9,7 +9,7 @@
     <name>Kyuyrii</name>
   </developer>
   <name>Zornuki</name>
-  <summary>Frontend for Legendary</summary>
+  <summary>Qt frontend for Legendary</summary>
 
   <recommends>
     <control>keyboard</control>
@@ -26,10 +26,17 @@
   </categories>
   <description>
     <p>
-      An app that uses Legendary to download and run Epic Games titles. Made with PySide6 and QtWidgets.
+      A Qt app that uses Legendary to transfer and run Epic Games titles.
     </p>
   </description>
   <releases>
+    <release version="1.1" date="2026-12-27">
+      <description>
+        <ul>
+          <li>Some adjustments to the interface.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0" date="2026-12-24">
       <description>
         <ul>
@@ -81,7 +88,7 @@
   </branding>
   <screenshots>
     <screenshot type="default">
-      <image width="1568" height="900">https://raw.githubusercontent.com/Kyuyrii/Zornuki/48f69ee9e10811819938cadefc82a08e1a9645a9/metainfo/zornuki_lubuntu.png</image>
+      <image width="1568" height="900">https://raw.githubusercontent.com/Kyuyrii/Zornuki/d88c8893eb80765176190c4119645c4d81e622a8/metainfo/zornuki_lubuntu.png</image>
       <caption>Zornuki on Lubuntu</caption>
     </screenshot>
   </screenshots>

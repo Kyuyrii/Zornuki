@@ -5,7 +5,7 @@
 </h1>
 
 <p align="center">
-  Frontend for Legendary
+  Qt frontend for Legendary
 </p>
 
 <h1 align="center">
@@ -19,11 +19,9 @@
 </p>
 
 ## What is Zornuki?
-An app that uses Legendary to download and run Epic Games titles.
+A Qt app that uses Legendary to transfer and run Epic Games titles.
 
 It's built with PySide6, uses only QtWidgets to integrate well with LXQt, and consequently with KDE.
-
-It is a fork of Zordeer and is in an experimental state.
 
 
 ## About paths
