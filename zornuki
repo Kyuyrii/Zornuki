@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "1.3" + __package_type__
+__version__ = "1.4" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -6632,7 +6632,6 @@ class Zornuki(QMainWindow):
                         shutil.copy2(hero_cache_path, dest_art)
                         conjuration_toml["art_path"] = str(dest_art)
                         copied_hero = True
-                        hero_cache_path.unlink()
                     except Exception:
                         copied_hero = False
 
@@ -6643,7 +6642,6 @@ class Zornuki(QMainWindow):
                         shutil.copy2(icon_cache_path, dest_icon)
                         conjuration_toml["gui_path"] = str(dest_icon)
                         copied_icon = True
-                        icon_cache_path.unlink()
                     except Exception:
                         copied_icon = False
 
