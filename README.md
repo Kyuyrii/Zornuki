@@ -67,6 +67,7 @@ Environment variables:
   ZORNUKI_HOME_DIR                      Defines where Zornuki will create the App/Zornuki folder.
   ZORNUKI_DISABLE_UMU                   Set the value to '1' to disable the use of UMU.
   ZORNUKI_CONJURATION_LOG               Set the value to '1' to create .log files in subfolders of Zornuki/log.
+  ZORNUKI_LEGENDARY_AUTH_LOG            Set the value to '1' to show user information in the terminal when starting a conjuration.
   LEGENDARY_CONFIG_PATH                 Defines the configuration directory used by Legendary.
 ```
 

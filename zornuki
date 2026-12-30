@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "1.4" + __package_type__
+__version__ = "1.5" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -121,6 +121,7 @@ if "--help" in sys.argv:
         "  ZORNUKI_HOME_DIR                      Defines where Zornuki will create the App/Zornuki folder.\n"
         "  ZORNUKI_DISABLE_UMU                   Set the value to '1' to disable the use of UMU.\n"
         "  ZORNUKI_CONJURATION_LOG               Set the value to '1' to create .log files in subfolders of Zornuki/log.\n"
+        "  ZORNUKI_LEGENDARY_AUTH_LOG            Set the value to '1' to show user information in the terminal when starting a conjuration.\n"
         "  LEGENDARY_CONFIG_PATH                 Defines the configuration directory used by Legendary."
     )
     sys.exit(0)
@@ -6128,7 +6129,17 @@ class Zornuki(QMainWindow):
             else:
                 command_without_env = command
 
-            debug_command = " ".join(debug_vars + command_without_env)
+            if os.environ.get("ZORNUKI_LEGENDARY_AUTH_LOG") == "1":
+                display_command = command_without_env
+            else:
+                sensitive_prefixes = ("-AUTH_PASSWORD=", "-epicticket=", "-epicovt=", "-epicuserid=", "-epicusername=")
+                display_command = [
+                    arg for arg in command_without_env
+                    if not arg.startswith(sensitive_prefixes)
+                    and not (arg.startswith("-AUTH_LOGIN=") and arg != "-AUTH_LOGIN=unused")
+                ]
+
+            debug_command = " ".join(debug_vars + display_command)
             print(f"[Zornuki]: Running command: {debug_command}")
 
             # Define working directory
