@@ -43,7 +43,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "1.5" + __package_type__
+__version__ = "1.6" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -300,7 +300,6 @@ def create_default_settings() -> dict:
             "layout_mode": "classic",
             "art_width_classic": 374,
             "art_width_grid": 374,
-            "search_bar_visible": False,
         },
         "window": {
             "isMaximized": False,
@@ -5062,11 +5061,6 @@ class Zornuki(QMainWindow):
         if not start_minimized:
             self.load_conjurations()
 
-        # Visibility based on Zornuki settings
-        visible = settings["design"].get("search_bar_visible", False)
-        self.search_bar.setVisible(visible)
-        self.search_action.setChecked(visible)
-
         # ===== System Tray Icon =====
         self.tray_icon = QSystemTrayIcon(self)
         self.tray_icon.setIcon(self.windowIcon())
@@ -5223,7 +5217,6 @@ class Zornuki(QMainWindow):
     def toggle_window(self):
         if self.isVisible():
             settings = load_settings()
-            settings["design"]["search_bar_visible"] = not self.search_bar.isHidden()
             settings["window"]["windowSize"] = [self.size().width(), self.size().height()]
             settings["window"]["isMaximized"] = self.isMaximized()
             settings["window"]["isFullScreen"] = self.isFullScreen()
@@ -5241,7 +5234,6 @@ class Zornuki(QMainWindow):
     def closeEvent(self, event):
         settings = load_settings()
         if self.isVisible():
-            settings["design"]["search_bar_visible"] = not self.search_bar.isHidden()
             settings["window"]["windowSize"] = [self.size().width(), self.size().height()]
             settings["window"]["isMaximized"] = self.isMaximized()
             settings["window"]["isFullScreen"] = self.isFullScreen()
