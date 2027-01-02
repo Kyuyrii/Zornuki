@@ -34,6 +34,19 @@ if os.environ.get("container") == "flatpak":
     except ImportError as e:
         print(f"[Zornuki]: jeepney failed to load: {e}")
 
+# PySide6 Imports
+try:
+    from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QListWidget, QPushButton, QMessageBox, QToolBar, QDialog, QGridLayout,
+    QLabel, QLineEdit, QHBoxLayout, QFileDialog, QComboBox, QCheckBox, QListWidgetItem, QProgressBar, QButtonGroup, QProxyStyle, QStyle,
+    QSplitter, QScrollArea, QRadioButton, QAbstractItemView, QTreeWidget, QTreeWidgetItem, QSystemTrayIcon, QMenu, QListView, QSpinBox, QTextEdit, QTabWidget)
+    from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QEvent, QTranslator, QLibraryInfo, QProcess, QProcessEnvironment, QLocale, QStandardPaths
+    from PySide6.QtGui import QAction, QIcon, QPixmap, QPalette, QColor, QTextCharFormat, QTextCursor, QImageReader
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    from PySide6.QtDBus import QDBusConnection, QDBusMessage
+except ImportError as e:
+    print(f"[Zornuki]: PySide6 failed to load: {e}")
+    sys.exit(1)
+
 if os.environ.get("SNAP"):
     __package_type__ = " [Snap]"
 elif os.environ.get("container") == "flatpak":
@@ -43,7 +56,7 @@ elif os.environ.get("APPIMAGE"):
 else:
     __package_type__ = ""
 
-__version__ = "1.6" + __package_type__
+__version__ = "2.0" + __package_type__
 __creator__ = "<a href='https://github.com/Kyuyrii'>Kyuyrii</a>"
 
 APP_NAME = "Zornuki"
@@ -52,23 +65,17 @@ APP_ID = "io.github.kyuyrii.zornuki"
 custom_zornuki_home = os.environ.get("ZORNUKI_HOME_DIR", "").strip()
 if custom_zornuki_home:
     zornuki_home_dir = Path(custom_zornuki_home).expanduser().resolve()
-
 elif os.environ.get("SNAP"):
     home_connected = subprocess.run(["snapctl", "is-connected", "home"]).returncode == 0
-
-    if home_connected:
-        zornuki_home_dir = Path(os.environ["SNAP_REAL_HOME"])
-    else:
-        zornuki_home_dir = Path(os.environ["SNAP_USER_COMMON"])
-
+    zornuki_home_dir = Path(os.environ["SNAP_REAL_HOME"]) if home_connected else Path(os.environ["SNAP_USER_COMMON"])
 else:
-    zornuki_home_dir = Path.home()
+    zornuki_home_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.HomeLocation))
 
 if os.environ.get("container") == "flatpak" and not custom_zornuki_home:
-    zornuki_dir = Path(os.environ["XDG_DATA_HOME"]) / "Zornuki"
-    zornuki_settings_file = Path(os.environ["XDG_CONFIG_HOME"]) / "Zornuki" / "config" / "zornuki-settings.toml"
+    zornuki_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)) / APP_NAME
+    zornuki_settings_file = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.ConfigLocation)) / APP_NAME / "config" / "zornuki-settings.toml"
 else:
-    zornuki_dir = zornuki_home_dir / "App" / "Zornuki"
+    zornuki_dir = zornuki_home_dir / "App" / APP_NAME
     zornuki_settings_file = zornuki_dir / "config" / "zornuki-settings.toml"
 
 zornuki_art_dir = zornuki_dir / "art"
@@ -84,7 +91,7 @@ zornuki_legendary_dir = zornuki_dir / "legendary"
 if "LEGENDARY_CONFIG_PATH" in os.environ:
     zornuki_legendary_config_path = Path(os.environ["LEGENDARY_CONFIG_PATH"])
 else:
-    zornuki_legendary_config_path = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "legendary"
+    zornuki_legendary_config_path = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.ConfigLocation)) / "legendary"
     os.environ["LEGENDARY_CONFIG_PATH"] = str(zornuki_legendary_config_path)
 
 def ensure_legendary_config() -> None:
@@ -169,20 +176,6 @@ def dump_toml(data: dict, file_obj) -> None:
 
     file_obj.write("\n".join(lines) + "\n")
 
-# PySide6 Imports
-try:
-    from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QListWidget, QPushButton, QMessageBox, QToolBar, QDialog, QGridLayout,
-    QLabel, QLineEdit, QHBoxLayout, QFileDialog, QComboBox, QCheckBox, QListWidgetItem, QProgressBar, QButtonGroup, QProxyStyle, QStyle,
-    QSplitter, QScrollArea, QRadioButton, QAbstractItemView, QTreeWidget, QTreeWidgetItem, QSystemTrayIcon, QMenu, QListView, QSpinBox, QTextEdit, QTabWidget)
-    from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QEvent, QTranslator, QLibraryInfo, QProcess, QProcessEnvironment, QLocale
-    from PySide6.QtGui import QAction, QIcon, QPixmap, QPalette, QColor, QTextCharFormat, QTextCursor, QImageReader
-    from PySide6.QtNetwork import QLocalServer, QLocalSocket
-    from PySide6.QtDBus import QDBusConnection, QDBusMessage
-    print("[Zornuki]: PySide6 loaded")
-except ImportError as e:
-    print(f"[Zornuki]: PySide6 failed to load: {e}")
-    sys.exit(1)
-
 # Loads translations from TOML files.
 def load_translations():
     toml_translations = {}
@@ -191,16 +184,12 @@ def load_translations():
     translation_dirs = [
         zornuki_dir / "translation",
         Path(sys.argv[0]).resolve().parent / "translation",
-        Path(sys.argv[0]).resolve().parent.parent / "share" / "Zornuki" / "translation",
+        Path(sys.argv[0]).resolve().parent.parent / "share" / APP_NAME / "translation",
+        *(
+            Path(loc) / APP_NAME / "translation"
+            for loc in QStandardPaths.standardLocations(QStandardPaths.StandardLocation.GenericDataLocation)
+        ),
     ]
-
-    if "XDG_DATA_DIRS" in os.environ:
-        for path in os.environ["XDG_DATA_DIRS"].split(":"):
-            if path:
-                translation_dirs.append(Path(path) / "Zornuki" / "translation")
-    else:
-        translation_dirs.append(Path("/usr/share/Zornuki/translation"))
-        translation_dirs.append(Path("/usr/local/share/Zornuki/translation"))
 
     for translation_folder in translation_dirs:
         if translation_folder.exists():
@@ -1420,7 +1409,7 @@ class TransferWorker(QThread):
                 total_size = int(response.headers.get('content-length', 0))
                 bytes_transferred = 0
 
-                cache_dir = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "Zornuki"
+                cache_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation))
                 cache_dir.mkdir(parents=True, exist_ok=True)
 
                 with tempfile.NamedTemporaryFile(delete=False, suffix='.tmp', dir=cache_dir) as temp_file:
@@ -1586,7 +1575,7 @@ class ToolTransferDialog(IgnoreEnterDialog):
             self.worker.cancel()
             self.worker.wait()
 
-        cache_dir = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "Zornuki"
+        cache_dir = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation))
         shutil.rmtree(cache_dir, ignore_errors=True)
 
         event.accept()
@@ -4674,22 +4663,7 @@ class ShortcutManager(IgnoreEnterDialog):
         return info
 
     def get_default_desktop_dir(self):
-        # Get default desktop directory from XDG user dirs.
-        desktop_dir = zornuki_home_dir / "Desktop"
-        user_dirs_file = zornuki_home_dir / ".config" / "user-dirs.dirs"
-        if user_dirs_file.exists():
-            try:
-                with open(user_dirs_file, encoding="utf-8") as f:
-                    for line in f:
-                        line = line.strip()
-                        if line.startswith("XDG_DESKTOP_DIR"):
-                            path = line.split("=", 1)[1].strip().strip('"')
-                            path = path.replace("$HOME", str(zornuki_home_dir))
-                            desktop_dir = Path(path)
-                            break
-            except Exception:
-                pass
-        return str(desktop_dir)
+        return QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)
 
     def save_shortcut_manager_info(self):
         # Save directories to TOML settings.
@@ -6597,7 +6571,7 @@ class Zornuki(QMainWindow):
 
         progress_dialog.show()
 
-        cache_base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "Zornuki"
+        cache_base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation))
         heroes_tmp_dir = cache_base / "sgdb_heroes"
         icons_tmp_dir = cache_base / "sgdb_icons"
         heroes_tmp_dir.mkdir(parents=True, exist_ok=True)
